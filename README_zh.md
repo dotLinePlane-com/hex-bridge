@@ -15,11 +15,22 @@ cd hex-bridge
 
 | 你的目标 | 需要准备 | 阅读顺序 |
 |---|---|---|
-| 拿到板子，让 AI Agent 调用它 | Windows x64、预编译更新器、Python 3.10+、支持本地 stdio MCP 的 Agent | [A · 直接烧录](#flash) → [C · 接入 Agent](#agent) |
+| 拿到板子，让 AI Agent 调用它 | Chrome / Edge 或 Windows x64 更新器、Python 3.10+、支持本地 stdio MCP 的 Agent | [A · 直接烧录](#flash) → [C · 接入 Agent](#agent) |
 | 修改固件、自己编译或制作更新器 | 经典 ESP32、ESP-IDF v6.0.2 及配套工具链 | [B · 从源码构建](#build-source) → [C · 接入 Agent](#agent) |
 
 <a id="flash"></a>
 ### A · 使用预编译固件
+
+**[打开 USB 在线烧录页](https://dotlineplane-com.github.io/hex-bridge/)**。在电脑上使用 Chrome 或 Edge，用 USB 数据线连接开发板的 **UART0 下载口**，关闭占用串口的监视器。点击「连接开发板」，选择对应的串口（台架为 COM5），再点击 **Install HEX-Bridge**。保留现有配置时请勿勾选 **Erase device**。安装完成后，切换到 UART1 控制口接入 Agent。
+
+页面显示本次部署的固件版本。[Pages 工作流](.github/workflows/web-flasher.yml) 从 `master` 编译固件并生成烧录页。仓库管理员在 **Settings → Pages → Source** 选择 **GitHub Actions**，首次部署成功后，公网入口即可使用。本地验证时，在仓库根目录完成 `idf.py build` 后运行以下命令，即可打开[本地烧录页](http://localhost:8000/)。
+
+```powershell
+python tool/firmware-updater/package_web.py
+python -m http.server 8000 --bind 127.0.0.1 --directory build/web-flasher
+```
+
+**Windows 独立更新器**
 
 1. 在 `tool/firmware-updater/release/` 查找 `HEX-Bridge-Updater-<版本>.exe`。该目录是本地打包输出，普通 clone 可能没有 EXE。请查看对应版本的发行附件；若无附件，请向维护者索取预编译更新器。[项目 Releases](https://github.com/dotLinePlane-com/hex-bridge/releases)
 2. 连接板上的 **UART0 下载口**，在 Windows 设备管理器中确认 COM 号。双击 EXE，核对内置版本，选择该串口并点击「更新固件」。台架使用 COM5，其他电脑以实际枚举结果为准。

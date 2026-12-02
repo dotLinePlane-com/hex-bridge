@@ -2,28 +2,18 @@
 import hashlib
 import json
 from pathlib import Path
-import re
 import subprocess
 import sys
 import tempfile
+
+from firmware_images import read_build
 
 HERE = Path(__file__).resolve().parent
 BUILD = HERE.parents[1] / "build"
 
 
 def package():
-    project = json.loads((BUILD / "project_description.json").read_text("utf-8"))
-    flash = json.loads((BUILD / "flasher_args.json").read_text("utf-8"))
-    version = project["project_version"]
-    if (project["project_name"] != "hex-bridge" or project["target"] != "esp32"
-            or flash["extra_esptool_args"]["chip"] != "esp32"
-            or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._+-]*", version)):
-        raise ValueError("Unexpected project, chip or version")
-    # Review any layout change before shipping an updater that writes user data.
-    roles = [flash[k] for k in ("bootloader", "partition-table", "app")]
-    if (flash["flash_files"] != {r["offset"]: r["file"] for r in roles}
-            or any(str(r["encrypted"]).lower() != "false" for r in roles)):
-        raise ValueError("Unsupported flash layout or encryption")
+    version, args, sources = read_build(BUILD)
 
     work = HERE / ".pack"
     work.mkdir(exist_ok=True)
@@ -32,16 +22,12 @@ def package():
         payload = stage / "firmware"
         payload.mkdir()
         images = []
-        for r in roles:
-            source = (BUILD / r["file"]).resolve()
-            source.relative_to(BUILD)
+        for offset, source in sources:
             data = source.read_bytes()
-            if not data:
-                raise ValueError(f"Empty image: {source}")
             (payload / source.name).write_bytes(data)
-            images.append(dict(file=source.name, offset=r["offset"],
+            images.append(dict(file=source.name, offset=offset,
                                sha256=hashlib.sha256(data).hexdigest()))
-        manifest = dict(version=version, args=flash["write_flash_args"], images=images)
+        manifest = dict(version=version, args=args, images=images)
         (payload / "manifest.json").write_text(json.dumps(manifest, indent=2), "utf-8")
         name = f"HEX-Bridge-Updater-{version}"
         subprocess.run([sys.executable, "-m", "PyInstaller", "--onefile", "--windowed",

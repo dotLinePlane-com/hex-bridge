@@ -21,6 +21,17 @@ cd hex-bridge
 <a id="flash"></a>
 ### A · Flash the prebuilt firmware
 
+**[Open the USB web flasher](https://dotlineplane-com.github.io/hex-bridge/)** in desktop Chrome or Edge. Connect the board’s **UART0 programming port** with a USB data cable, close any serial monitor, and click **Connect board**. Choose its serial port (COM5 on the project bench), select **Install HEX-Bridge**, and leave **Erase device** unchecked to keep settings. Once installation completes, switch to UART1 for agent setup.
+
+The page displays the deployed firmware version. The [Pages workflow](.github/workflows/web-flasher.yml) builds the installer from `master`. The public link becomes available after the repository owner selects **Settings → Pages → Source → GitHub Actions** and the first deployment succeeds. To try a local firmware build, run the following from the repository root after `idf.py build`, then open [the local installer](http://localhost:8000/).
+
+```powershell
+python tool/firmware-updater/package_web.py
+python -m http.server 8000 --bind 127.0.0.1 --directory build/web-flasher
+```
+
+**Windows executable**
+
 1. Look for `HEX-Bridge-Updater-<version>.exe` in `tool/firmware-updater/release/`. This is a local build output. If your clone has no EXE, check the matching release assets or request the prebuilt updater from the maintainer. [Project releases](https://github.com/dotLinePlane-com/hex-bridge/releases)
 2. Connect the board's **UART0 programming port** to a Windows x64 PC. Identify its COM number in Device Manager. Open the EXE, check the bundled version, select that port and click **更新固件** (Update firmware). The workbench uses COM5.
 3. Wait for **100% / 更新完成**. Connect the **UART1 control port** for agent setup below. If Windows shows no COM port, check the USB data cable and USB-to-serial driver. [Updater guide](tool/firmware-updater/README.md)

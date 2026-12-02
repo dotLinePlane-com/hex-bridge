@@ -1,0 +1,43 @@
+name: HEX-Bridge web flasher
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: espressif/idf:v6.0.2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build ESP32 firmware and installer
+        shell: bash
+        run: |
+          source "$IDF_PATH/export.sh"
+          idf.py -DIDF_TARGET=esp32 build
+          python tool/firmware-updater/package_web.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web-flasher
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - name: Deploy installer
+        id: pages
+        uses: actions/deploy-pages@v4

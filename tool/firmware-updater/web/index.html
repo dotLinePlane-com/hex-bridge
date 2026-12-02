@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HEX-Bridge · USB Firmware Installer</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px;
+    background: #102627; color: #183132; font: 1rem/1.65 "DM Sans", system-ui, sans-serif }
+  main { width: min(100%, 37rem); padding: clamp(24px, 6vw, 52px);
+    background: #f6f7f1; border-top: 6px solid #79d7ae; border-radius: 6px }
+  h1 { margin: 0; font-size: clamp(2rem, 7vw, 3.4rem); line-height: 1.2 }
+  .target { font: 1rem/1.5 ui-monospace, monospace; color: #316350 }
+  button { font: inherit; cursor: pointer }
+  #lang { float: right; background: transparent; color: inherit; border: 0; text-decoration: underline }
+  ol { padding-inline-start: 1.4rem; margin: 1.6rem 0 }
+  li + li { margin-top: .55rem }
+  [slot=activate] { background: #125840; color: white; border: none; padding: .65rem 1.4rem;
+    font-weight: 650; border-radius: 4px }
+  esp-web-install-button:not(:defined) { display: none }
+  small { display: block; margin-top: 1.5rem }
+</style>
+<main>
+  <button id="lang" type="button">English</button>
+  <h1>HEX-Bridge</h1>
+  <p class="target">ESP32 · v@VERSION@</p>
+  <h2 data-en="Install firmware over USB">USB 固件烧录</h2>
+  <ol>
+    <li data-en="Connect the board’s UART0 programming port using a USB data cable and close any serial monitor.">用 USB 数据线连接开发板的 UART0 下载口，关闭占用该端口的串口监视器。</li>
+    <li data-en="Choose the UART0 port (COM5 on the project bench), then select Install HEX-Bridge.">选择 UART0 对应的端口（项目台架为 COM5），再点击 Install HEX-Bridge。</li>
+    <li data-en="Leave Erase device unchecked to keep settings. Keep USB connected until installation completes.">保留配置时请勿勾选 Erase device。等待安装完成后再拔线。</li>
+  </ol>
+  <esp-web-install-button manifest="@MANIFEST@">
+    <button type="button" slot="activate" data-en="Connect board">连接开发板</button>
+    <span slot="unsupported" data-en="Open this page in desktop Chrome or Edge to use the USB serial port.">请使用桌面版 Chrome 或 Edge 打开此页以访问 USB 串口。</span>
+    <span slot="not-allowed" data-en="Open this page over HTTPS or localhost to access USB.">请通过 HTTPS 或 localhost 打开此页以访问 USB。</span>
+  </esp-web-install-button>
+  <span id="status" role="status" data-en="Loading installer…">正在加载烧录工具…</span>
+  <small data-en="If the board fails to connect, hold BOOT, tap EN, then release BOOT and retry.">若握手失败，按住 BOOT，短按 EN，再松开 BOOT 后重试。</small>
+</main>
+<script type="module">
+  const labels = document.querySelectorAll("[data-en]");
+  for (const label of labels) label.dataset.zh = label.textContent;
+  const language = document.querySelector("#lang");
+  function translate(english) {
+    document.documentElement.lang = english ? "en" : "zh-CN";
+    language.textContent = english ? "中文" : "English";
+    for (const label of labels) label.textContent = english ? label.dataset.en : label.dataset.zh;
+  }
+  translate(!navigator.language.toLowerCase().startsWith("zh"));
+  language.onclick = () => translate(document.documentElement.lang !== "en");
+  const status = document.querySelector("#status");
+  try {
+    await import("./vendor/install-button.js");
+    status.hidden = true;
+  } catch {
+    status.dataset.en = "Installer failed to load. Reload the page to retry.";
+    status.dataset.zh = "烧录工具加载失败，请刷新页面重试。";
+    translate(document.documentElement.lang === "en");
+  }
+</script>
+</html>
